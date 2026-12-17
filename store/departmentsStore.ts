@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { Department } from '@prisma/client'
+export type { Department } from '@prisma/client'
 
 type DepartmentsStore = {
     departments: Department[]

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { Position } from '@prisma/client'
+export type { Position } from '@prisma/client'
 
 type PositionsStore = {
     positions: Position[]
