@@ -135,3 +135,43 @@ model Requests {
 
   @@map("requests")
 }
+
+// Один фрагмент статистики от агента на ПК: сколько секунд процесс
+// был запущен и сколько из них был активным (окно на переднем плане,
+// пользователь не в простое) за окно windowStart..windowEnd.
+model AppUsageSample {
+  id          Int      @id @default(autoincrement())
+  pcName      String   @map("pc_name") @db.VarChar(100)
+  userName    String   @map("user_name") @db.VarChar(100)
+  appName     String   @map("app_name") @db.VarChar(150) // ProcessName, напр. "Telegram"
+  windowStart DateTime @map("window_start")
+  windowEnd   DateTime @map("window_end")
+  runningSec  Int      @map("running_sec") // процесс был запущен
+  activeSec   Int      @map("active_sec")  // окно активно + нет простоя
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([windowStart])
+  @@index([pcName, windowStart])
+  @@map("app_usage_samples")
+}
+
+// Событие мониторинга с ПК: запуск процесса или действие с вкладкой браузера.
+// Источник — агенты проекта «Безопасность»; приёмник на DC форвардит сюда.
+model MonitorEvent {
+  id        Int      @id @default(autoincrement())
+  pcName    String   @map("pc_name") @db.VarChar(100)
+  userName  String?  @map("user_name") @db.VarChar(150)
+  kind      String   @db.VarChar(20) // proc | browser
+  type      String   @db.VarChar(30) // proc-start | tab-open | nav | tab-close
+  name      String?  @db.VarChar(255) // exe, напр. notepad.exe
+  path      String? // полный путь к exe
+  url       String? // URL вкладки
+  title     String? // заголовок вкладки
+  pid       Int?
+  eventTime DateTime @map("event_time")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([eventTime])
+  @@index([pcName, eventTime])
+  @@map("monitor_events")
+}

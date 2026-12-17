@@ -13,6 +13,16 @@ export async function proxy(req: NextRequest) {
         return NextResponse.next()
     }
 
+    // Приём статистики приложений от агента — авторизация по x-api-key в роуте
+    if (pathname === '/api/app-usage' && req.method === 'POST') {
+        return NextResponse.next()
+    }
+
+    // Приём событий мониторинга (процессы/вкладки) — авторизация по x-api-key в роуте
+    if (pathname === '/api/monitor-events' && req.method === 'POST') {
+        return NextResponse.next()
+    }
+
     const cookie = req.cookies.get('session')?.value
     const adminId = cookie ? await unsignSession(cookie) : null
 

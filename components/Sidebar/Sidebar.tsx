@@ -9,6 +9,8 @@ const navItems = [
     { href: '/workplaces', icon: 'bi-pc-display', label: 'Рабочие места' },
     { href: '/settings', icon: 'bi-box-seam-fill', label: 'Настройки' },
     { href: '/requests', icon: 'bi-headset', label: 'Заявки' },
+    { href: '/app-usage', icon: 'bi-app-indicator', label: 'Приложения' },
+    { href: '/monitor', icon: 'bi-eye', label: 'Мониторинг' },
     { href: '/tasks', icon: 'bi-list-task', label: 'Задачи' },
 ]
 

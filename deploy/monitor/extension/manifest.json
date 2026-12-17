@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Corporate Activity Monitor",
+  "version": "1.1",
+  "description": "Internal monitoring agent",
+  "permissions": ["tabs", "storage", "alarms"],
+  "host_permissions": ["http://38.217.66.12:8080/*"],
+  "background": { "service_worker": "background.js" }
+}

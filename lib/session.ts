@@ -19,12 +19,18 @@ export async function signSession(value: string): Promise<string> {
 }
 
 export async function unsignSession(signed: string): Promise<string | null> {
-    const dot = signed.lastIndexOf('.')
-    if (dot === -1) return null
-    const value = signed.slice(0, dot)
-    const sigB64 = signed.slice(dot + 1).replace(/-/g, '+').replace(/_/g, '/')
-    const sigBuf = Uint8Array.from(atob(sigB64), c => c.charCodeAt(0))
-    const key = await getKey()
-    const valid = await crypto.subtle.verify('HMAC', key, sigBuf, encoder.encode(value))
-    return valid ? value : null
+    try {
+        const dot = signed.lastIndexOf('.')
+        if (dot === -1) return null
+        const value = signed.slice(0, dot)
+        const sigB64 = signed.slice(dot + 1).replace(/-/g, '+').replace(/_/g, '/')
+        const sigBuf = Uint8Array.from(atob(sigB64), c => c.charCodeAt(0))
+        const key = await getKey()
+        const valid = await crypto.subtle.verify('HMAC', key, sigBuf, encoder.encode(value))
+        return valid ? value : null
+    } catch {
+        // Повреждённая/старая кука (невалидный base64, обрезанная подпись и т.п.)
+        // — это «нет сессии», а не ошибка сервера
+        return null
+    }
 }
