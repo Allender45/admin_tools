@@ -8,6 +8,7 @@
 import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { randomInt } from 'crypto'
+import path from 'path'
 
 const execFileAsync = promisify(execFile)
 
@@ -125,18 +126,29 @@ Invoke-Command -ComputerName ${psq(AD_HOST)} -Credential $cred -ScriptBlock $rem
 `
 }
 
-// Общий раннер: собирает внешний скрипт, кодирует в base64 (UTF-16LE)
-// и выполняет на DC. Возвращает stdout.
+// На Windows сохраняем прежний запуск через powershell.exe. На Linux PowerShell
+// не нужен: Python-клиент pypsrp выполняет исходный скрипт на DC через WinRM
+// с NTLM-шифрованием. Скрипт передаётся в stdin, пароль остаётся только в env.
 async function runAdScript(remoteScript: string): Promise<string> {
-    const outerScript = buildOuterScript(remoteScript)
-    const encoded = Buffer.from(outerScript, 'utf16le').toString('base64')
-
     try {
-        const { stdout } = await execFileAsync(
-            'powershell.exe',
-            ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
-            { timeout: EXEC_TIMEOUT_MS, windowsHide: true },
+        if (process.platform === 'win32' && process.env.AD_FORCE_PSRP !== 'true') {
+            const outerScript = buildOuterScript(remoteScript)
+            const encoded = Buffer.from(outerScript, 'utf16le').toString('base64')
+            const { stdout } = await execFileAsync(
+                'powershell.exe',
+                ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
+                { timeout: EXEC_TIMEOUT_MS, windowsHide: true },
+            )
+            return stdout
+        }
+
+        const execution = execFileAsync(
+            process.env.AD_PSRP_PYTHON ?? '/opt/ad-psrp/bin/python',
+            [path.join(process.cwd(), 'services', 'ad_run_psrp.py')],
+            { timeout: EXEC_TIMEOUT_MS, windowsHide: true, maxBuffer: 1024 * 1024 },
         )
+        execution.child.stdin?.end(remoteScript, 'utf8')
+        const { stdout } = await execution
         return stdout
     } catch (e) {
         const stderr = (e as { stderr?: string }).stderr ?? ''
